@@ -1,0 +1,15 @@
+# 构建产物
+/build/
+/dist/
+**/bin/
+**/obj/
+
+# macOS
+.DS_Store
+
+# 编辑器
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
