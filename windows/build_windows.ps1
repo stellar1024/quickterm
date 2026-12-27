@@ -93,10 +93,11 @@ Compress-Archive -Path $exePath -DestinationPath $zipPath -CompressionLevel Opti
 # 3. NSIS 安装包
 if (-not $SkipInstaller) {
     Write-Host "--> 生成 NSIS 安装包 ..."
+    $setupPath = Join-Path $DistDir "QuickTerm-$Version-windows-x64-setup.exe"
     & $makensis -V2 -INPUTCHARSET UTF8 `
         "-DAPP_VERSION=$Version" `
-        "-DSOURCE_DIR=$PublishDir" `
-        "-DOUTPUT_DIR=$DistDir" `
+        "-DEXE_FILE=$exePath" `
+        "-DOUTFILE=$setupPath" `
         "-DICON_FILE=$IconFile" `
         "-DLICENSE_FILE=$LicenseFile" `
         $NsiFile

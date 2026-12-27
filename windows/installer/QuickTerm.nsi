@@ -1,6 +1,6 @@
 ; QuickTerm Windows 安装包脚本（NSIS 3 / Unicode）
 ; 由 windows/build_windows.ps1 调用，也可手动执行：
-;   makensis /DAPP_VERSION=1.0.0 /DSOURCE_DIR=..\..\build\windows\publish /DOUTPUT_DIR=..\..\dist\windows QuickTerm.nsi
+;   makensis /DAPP_VERSION=1.0.0 /DEXE_FILE=..\..\build\windows\publish\QuickTerm.exe /DOUTFILE=..\..\dist\windows\QuickTerm-1.0.0-windows-x64-setup.exe QuickTerm.nsi
 
 Unicode true
 !include "MUI2.nsh"
@@ -9,11 +9,12 @@ Unicode true
 !ifndef APP_VERSION
   !define APP_VERSION "1.0.0"
 !endif
-!ifndef SOURCE_DIR
-  !define SOURCE_DIR "../../build/windows/publish"
+; 传完整文件路径，避免在脚本里再拼接分隔符（Windows 下反斜杠与 / 混用会导致 File 找不到文件）
+!ifndef EXE_FILE
+  !define EXE_FILE "../../build/windows/publish/QuickTerm.exe"
 !endif
-!ifndef OUTPUT_DIR
-  !define OUTPUT_DIR "../../dist/windows"
+!ifndef OUTFILE
+  !define OUTFILE "../../dist/windows/QuickTerm-${APP_VERSION}-windows-x64-setup.exe"
 !endif
 !ifndef ICON_FILE
   !define ICON_FILE "../../assets/app.ico"
@@ -29,7 +30,7 @@ Unicode true
 
 Name "${APP_NAME}"
 BrandingText "${APP_NAME} ${APP_VERSION}"
-OutFile "${OUTPUT_DIR}/QuickTerm-${APP_VERSION}-windows-x64-setup.exe"
+OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\QuickTerm"
 InstallDirRegKey HKCU "Software\QuickTerm" "InstallDir"
 RequestExecutionLevel user
@@ -67,7 +68,7 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" "Copyright (c) 2026 stellar1024. Lic
 Section "QuickTerm 主程序（必需）" SecMain
   SectionIn RO
   SetOutPath "$INSTDIR"
-  File /oname=QuickTerm.exe "${SOURCE_DIR}/QuickTerm.exe"
+  File /oname=QuickTerm.exe "${EXE_FILE}"
   FileOpen $0 "$INSTDIR\LICENSE.txt" w
   FileWrite $0 "QuickTerm is licensed under the MIT Non-Commercial License (MIT-NC).$\r$\n$\r$\n"
   FileWrite $0 "Free for personal, educational and other non-commercial use.$\r$\n"
