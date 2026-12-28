@@ -54,12 +54,16 @@
 **macOS**
 
 1. 从 [Releases](https://github.com/stellar1024/quickterm/releases/latest) 下载 `QuickTerm-<version>-macOS-universal.dmg`
-2. 打开 DMG，将 **QuickTerm** 拖入「应用程序」
-3. 首次打开若被 Gatekeeper 拦截：右键图标 →「打开」；或执行：
+2. 双击打开 DMG，在窗口里把左侧的 **QuickTerm** 拖到右侧的 **Applications** 文件夹（窗口顶部有箭头提示）
+3. 等复制结束，在「启动台」或 Finder 边栏中点一下 ⏏ 退出这个安装盘
+4. 打开「应用程序」（快捷键 `⌘⇧A`），即可看到 **QuickTerm**
+5. 首次打开若被 Gatekeeper 拦截：右键图标 →「打开」；或执行：
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/QuickTerm.app
 ```
+
+> 想把 QuickTerm 变成 Finder 一键入口：在「应用程序」里找到 QuickTerm，把图标拖到任意 Finder 窗口顶部的工具栏上，松手后工具栏就会出现 QuickTerm 按钮，点一下即打开。
 
 **Windows**
 
@@ -73,7 +77,7 @@ xattr -dr com.apple.quarantine /Applications/QuickTerm.app
 
 ### 方式二：脚本安装
 
-**macOS**（下载最新 Release，自动放入「应用程序」并移除隔离属性）：
+**macOS**（下载最新 Release，自动放入「应用程序」并移除隔离属性，安装后会在 Finder 中定位到 App）：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stellar1024/quickterm/main/scripts/install-macos.sh | bash
@@ -295,6 +299,23 @@ quickterm/
 
 **Q：macOS 提示「无法打开，因为无法验证开发者」或「已损坏」？**
 项目没有 Apple Developer ID 签名与公证，属于正常现象。右键 App →「打开」，或执行 `xattr -dr com.apple.quarantine /Applications/QuickTerm.app`。
+
+**Q：装完在「应用程序」里找不到 QuickTerm？**
+先确认 DMG 里是真的把图标拖进了右侧的 Applications 文件夹（只打开 App 并不算安装）。装好后可以用下面的命令核对：
+
+```bash
+ls -ld /Applications/QuickTerm.app
+mdfind "kMDItemCFBundleIdentifier == 'io.github.stellar1024.quickterm'"
+```
+
+如果文件存在但 Finder 没刷新，重启一下 Finder（`killall Finder`）或启动台（`killall Dock`）。也可以直接用脚本安装，它会自动复制到「应用程序」、注册到系统并在 Finder 里定位到你：
+
+```bash
+bash scripts/install-macos.sh
+```
+
+**Q：拖不进 Finder 工具栏？**
+请先把 App 安装到「应用程序」，再从那里把 QuickTerm 图标拖到 Finder 窗口顶部工具栏；直接从 DMG 安装盘里拖会失败（那只是只读的临时卷，卸载后快捷方式就失效了）。
 
 **Q：终端里为什么还会看到提示符，而不是只有路径？**
 路径是 QuickTerm 打印的；提示符来自你自己的 shell（`.zshrc` / PowerShell profile），属于正常交互环境。QuickTerm 保证不留下自己执行的任何命令记录。

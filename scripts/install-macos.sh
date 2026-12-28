@@ -60,18 +60,50 @@ if [[ ! -d "$APP_SRC" ]]; then
   exit 1
 fi
 
-echo "==> 安装到 $INSTALL_DIR ..."
-mkdir -p "$INSTALL_DIR"
-if [[ -w "$INSTALL_DIR" ]]; then
-  rm -rf "$INSTALL_DIR/$APP_NAME.app"
-  cp -R "$APP_SRC" "$INSTALL_DIR/"
+# 退出正在运行的旧版本，避免覆盖时占用文件
+pkill -x "$APP_NAME" 2>/dev/null || true
+
+# 用 ditto 复制（比 cp -R 更完整地保留权限、时间戳与扩展属性）
+install_app() {
+  local dir="$1"
+  shift
+  "$@" mkdir -p "$dir"
+  "$@" rm -rf "$dir/$APP_NAME.app"
+  "$@" ditto "$APP_SRC" "$dir/$APP_NAME.app"
   # 移除下载隔离属性，避免「已损坏，无法打开」提示（本项目未做 Apple 公证）
-  xattr -dr com.apple.quarantine "$INSTALL_DIR/$APP_NAME.app" 2>/dev/null || true
+  "$@" xattr -dr com.apple.quarantine "$dir/$APP_NAME.app" 2>/dev/null || true
+}
+
+if [[ -w "$INSTALL_DIR" ]]; then
+  echo "==> 安装到 $INSTALL_DIR ..."
+  install_app "$INSTALL_DIR"
+elif [[ -t 0 ]]; then
+  echo "==> 安装到 $INSTALL_DIR（需要管理员权限）..."
+  sudo -v
+  install_app "$INSTALL_DIR" sudo
 else
-  sudo rm -rf "$INSTALL_DIR/$APP_NAME.app"
-  sudo cp -R "$APP_SRC" "$INSTALL_DIR/"
-  sudo xattr -dr com.apple.quarantine "$INSTALL_DIR/$APP_NAME.app" 2>/dev/null || true
+  # 非交互环境且没有写权限时，退回用户级「应用程序」目录
+  ORIGINAL_DIR="$INSTALL_DIR"
+  INSTALL_DIR="$HOME/Applications"
+  echo "==> 没有 $ORIGINAL_DIR 的写权限，改为安装到 $INSTALL_DIR ..."
+  install_app "$INSTALL_DIR"
 fi
 
-echo "✅ 已安装: $INSTALL_DIR/$APP_NAME.app"
-echo "   可在「应用程序」或启动台中找到 $APP_NAME。"
+APP_PATH="$INSTALL_DIR/$APP_NAME.app"
+if [[ ! -d "$APP_PATH" ]]; then
+  echo "错误: 安装后未找到 $APP_PATH" >&2
+  exit 1
+fi
+
+# 注册到 LaunchServices，让 Finder / 启动台立刻识别到这个 App
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+if [[ -x "$LSREGISTER" ]]; then
+  "$LSREGISTER" -f "$APP_PATH" >/dev/null 2>&1 || true
+fi
+
+# 在 Finder 中显示已安装的 App，方便确认安装位置
+open -R "$APP_PATH" >/dev/null 2>&1 || true
+
+echo "✅ 已安装: $APP_PATH"
+echo "   可在「应用程序」或「启动台」中找到 $APP_NAME。"
+echo "   小技巧: 在「应用程序」里把 $APP_NAME 拖到 Finder 窗口顶部工具栏，可固定为一键入口。"
