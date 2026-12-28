@@ -5,7 +5,7 @@
 <h1 align="center">QuickTerm</h1>
 
 <p align="center">
-  <strong>选一个文件夹，终端就在那里打开。</strong><br/>
+  <strong>在 Finder 里点一下，终端就在当前文件夹打开。</strong><br/>
   支持 macOS 与 Windows 的原生小工具：不废话、不刷屏，终端里只留下目录路径。
 </p>
 
@@ -20,25 +20,27 @@
 
 ## 为什么是 QuickTerm
 
-平时想在某个目录里敲命令，通常要打开终端、`cd` 一大串路径——运气不好还先 `ls` 一下确认有没有走错。QuickTerm 把这一串动作压缩成一步：
+平时想在某个目录里敲命令，通常要打开终端、`cd` 一大串路径——运气不好还先 `ls` 一下确认有没有走错。QuickTerm 把这一串动作压缩成一步（以 macOS 为例）：
 
-1. 打开 QuickTerm（自动弹出文件夹选择框）
-2. 选中（或拖入）目标文件夹
+1. 把 QuickTerm 从「应用程序」拖到 Finder 工具栏
+2. 在 Finder 里进入任意文件夹，点一下工具栏上的 QuickTerm
 3. 终端窗口出现，**当前目录就是它**，屏幕上只有一行高亮的目录路径 + 你自己的 shell 提示符
+
+Windows 上则是启动 QuickTerm 后选择（或拖入）文件夹，效果相同。
 
 没有 `cd` 命令记录，没有执行日志，没有「Last login」残留——启动脚本会清屏并清除回滚缓冲区，然后自删除。
 
 ## 功能特性
 
-- **一步直达**：启动即弹出文件夹选择框，选完立即打开终端；取消则退出，不驻留后台。
+- **一步直达**：macOS 把图标拖到 Finder 工具栏，点一下就在当前文件夹打开终端；Windows 选择文件夹即可。
 - **干净终端**：清屏 + 清除回滚记录，只打印目录路径，不留下任何操作命令。
 - **原生双端**：
   - macOS：Swift + AppKit，通用二进制（Apple Silicon / Intel），`.app` / `.dmg` / `.zip`
   - Windows：C# + WinForms，单文件 exe，`.exe` 安装包 / 便携 zip
 - **多种打开方式**：
-  - 窗口内点击按钮选择文件夹
-  - 把文件夹拖进窗口（macOS 也可拖到 App 图标上）
-  - Windows 安装时可选添加「用 QuickTerm 在终端中打开」右键菜单
+  - macOS：点 Finder 工具栏上的 QuickTerm，直接打开当前访达窗口所在的文件夹
+  - macOS：把文件夹拖到 App 图标，或命令行 `open -a QuickTerm /path`
+  - Windows：启动后选择 / 拖入文件夹，或安装时勾选右键菜单「用 QuickTerm 在终端中打开」
   - 命令行直开：`QuickTerm.exe "D:\Projects"` / `open -a QuickTerm /path`
 - **终端自动适配**：Windows 优先 Windows Terminal，其次 PowerShell，最后 cmd；macOS 默认系统 Terminal（可切换 iTerm2）。
 - **安装方式齐全**：桌面安装包（DMG / setup.exe）、脚本安装、便携版、源码构建。
@@ -63,7 +65,14 @@
 xattr -dr com.apple.quarantine /Applications/QuickTerm.app
 ```
 
-> 想把 QuickTerm 变成 Finder 一键入口：在「应用程序」里找到 QuickTerm，把图标拖到任意 Finder 窗口顶部的工具栏上，松手后工具栏就会出现 QuickTerm 按钮，点一下即打开。
+> **推荐用法：把 QuickTerm 固定到 Finder 工具栏**
+>
+> 1. 打开「应用程序」（`⌘⇧A`），找到 **QuickTerm**（它是后台小工具，不占 Dock，启动台里可能搜不到，但一定在「应用程序」文件夹里）
+> 2. 把这个图标拖到任意 Finder 窗口顶部的工具栏上，松手后工具栏就会多出一个 QuickTerm 按钮（按住 `⌘` 拖动可以调整位置）
+> 3. 在 Finder 里进入任意文件夹，点一下工具栏上的 QuickTerm：终端直接在该文件夹打开，**不会弹出选择框**
+> 4. 首次点击时系统会询问是否允许 QuickTerm 控制「访达」，请点「好」（之后可在「系统设置 → 隐私与安全性 → 自动化」里修改）
+>
+> 在「应用程序」里双击 QuickTerm 也一样：它会打开最前面的访达窗口所在目录；只有访达里一个窗口都没有时，才会弹出文件夹选择框。
 
 **Windows**
 
@@ -117,10 +126,13 @@ powershell -ExecutionPolicy Bypass -File .\install-windows.ps1 -ContextMenu -NoD
 
 | 操作 | 效果 |
 | --- | --- |
-| 启动 QuickTerm | 立即弹出文件夹选择框；选中后终端打开到该目录 |
-| 取消选择 | 程序退出，不驻留 |
-| 把文件夹拖进窗口 | 直接打开；在 macOS 上也可把文件夹拖到 App 图标 |
+| macOS：点 Finder 工具栏上的 QuickTerm | 直接在当前文件夹打开终端，不弹选择框 |
+| macOS：双击「应用程序」里的 QuickTerm | 打开最前面的访达窗口所在目录 |
+| macOS：访达里没有任何窗口 | 弹出文件夹选择框（兜底） |
+| Windows：启动 QuickTerm | 弹出文件夹选择框；选中后终端打开到该目录 |
+| 把文件夹拖到 App 图标 | 直接打开；Windows 也可把文件夹拖进窗口 |
 | 右键文件夹（Windows，需安装时勾选） | 「用 QuickTerm 在终端中打开」 |
+| 取消选择 | 程序退出，不驻留 |
 
 ### 命令行
 
@@ -164,7 +176,10 @@ defaults delete io.github.stellar1024.quickterm terminal                # 恢复
 
 ### macOS
 
-1. AppKit 弹出 `NSOpenPanel`（或接收拖入的目录）。
+1. 应用以 `LSUIElement` 后台方式启动（不占 Dock）。确定打开哪个目录，按以下优先级：
+   - `open` 事件传入的目录（把文件夹拖到 App 图标、`open -a QuickTerm /path`）
+   - 用 AppleScript 询问访达：取最前窗口正在显示的目录；窗口停在「最近使用」「AirDrop」等没有真实路径的视图时，再取选中的项目（文件则取其所在目录）
+   - 访达没有任何窗口时，才弹出 `NSOpenPanel`
 2. 在 `~/Library/Caches/QuickTerm/` 生成一次性启动脚本 `open-<uuid>.command`，内容为：
 
    ```zsh
@@ -301,7 +316,7 @@ quickterm/
 项目没有 Apple Developer ID 签名与公证，属于正常现象。右键 App →「打开」，或执行 `xattr -dr com.apple.quarantine /Applications/QuickTerm.app`。
 
 **Q：装完在「应用程序」里找不到 QuickTerm？**
-先确认 DMG 里是真的把图标拖进了右侧的 Applications 文件夹（只打开 App 并不算安装）。装好后可以用下面的命令核对：
+先确认 DMG 里是真的把图标拖进了右侧的 Applications 文件夹（只打开 App 并不算安装）。QuickTerm 是后台小工具，不显示在 Dock 和启动台里，但会出现在「应用程序」文件夹中。装好后可以用下面的命令核对：
 
 ```bash
 ls -ld /Applications/QuickTerm.app
@@ -315,7 +330,15 @@ bash scripts/install-macos.sh
 ```
 
 **Q：拖不进 Finder 工具栏？**
-请先把 App 安装到「应用程序」，再从那里把 QuickTerm 图标拖到 Finder 窗口顶部工具栏；直接从 DMG 安装盘里拖会失败（那只是只读的临时卷，卸载后快捷方式就失效了）。
+请先把 App 安装到「应用程序」，再从那里把 QuickTerm 图标拖到 Finder 窗口顶部工具栏；直接从 DMG 安装盘里拖会失败（那只是只读的临时卷，卸载后快捷方式就失效了）。如果拖上去后点不动，检查系统设置里是否允许了「自动化 → QuickTerm → 访达」。
+
+**Q：点击 QuickTerm 时提示「QuickTerm 想要控制访达」？**
+这是 macOS 的「自动化」权限，QuickTerm 需要通过它读取访达当前窗口的文件夹路径。点「好」即可，之后不会再问。
+如果误点了「不允许」，可以到「系统设置 → 隐私与安全性 → 自动化」里找到 QuickTerm，勾选「访达」。
+（由于应用只做了 ad-hoc 签名，每次大版本更新后系统可能会重新询问一次，属正常现象。）
+
+**Q：点击 QuickTerm 打开了错误的目录？**
+QuickTerm 打开的是最前面的访达窗口正在显示的目录，和你在 Finder 里看到的路径一致。如果窗口停在「最近使用」「AirDrop」或搜索结果，访达没有真实目录可读，此时会退回使用选中的项目，仍然取不到就弹出文件夹选择框。
 
 **Q：终端里为什么还会看到提示符，而不是只有路径？**
 路径是 QuickTerm 打印的；提示符来自你自己的 shell（`.zshrc` / PowerShell profile），属于正常交互环境。QuickTerm 保证不留下自己执行的任何命令记录。

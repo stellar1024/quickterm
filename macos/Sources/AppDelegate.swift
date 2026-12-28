@@ -1,31 +1,32 @@
 import AppKit
 
+/// QuickTerm 的入口逻辑：
+/// 1. 从 Finder 工具栏 / App 图标 / Dock 点击启动时，读取最前访达窗口正在显示的目录；
+/// 2. 在该目录打开一个干净的终端；
+/// 3. 只有访达里没有任何窗口时，才退回手动选择文件夹。
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
-    private var openedViaURL = false
+    private var handledLaunch = false
 
     // MARK: - 生命周期
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMainMenu()
-        NSApp.activate(ignoringOtherApps: true)
 
-        // 通过拖拽文件夹到图标 / 「打开方式」启动时，application(_:open:) 会先到达，
-        // 稍等片刻再判断是否需要弹出选择面板。
+        // 通过拖拽文件夹到图标 / `open -a QuickTerm <dir>` 启动时，
+        // application(_:open:) 会先到达，稍等片刻再判断。
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
-            guard let self = self else { return }
-            if !self.openedViaURL {
-                self.chooseFolder()
-            }
+            guard let self = self, !self.handledLaunch else { return }
+            self.openFromFinder()
         }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let url = urls.first(where: { $0.hasDirectoryPath }) ?? urls.first else { return }
-        openedViaURL = true
-        if !openTerminal(at: url) {
+        guard let url = urls.first, !handledLaunch else { return }
+        handledLaunch = true
+        let directory = directoryURL(for: url)
+        if !openTerminal(at: directory) {
             // 打开失败时保留界面，让用户重新选择
-            openedViaURL = false
             chooseFolder()
         }
     }
@@ -61,9 +62,105 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = mainMenu
     }
 
-    // MARK: - 选择目录
+    // MARK: - 读取访达当前目录
+
+    private enum FinderResult {
+        case directory(String)
+        case noWindow
+        case denied
+        case failed(String)
+    }
+
+    private func openFromFinder() {
+        guard !handledLaunch else { return }
+
+        switch queryFinder() {
+        case .directory(let path):
+            handledLaunch = true
+            let directory = directoryURL(for: URL(fileURLWithPath: path))
+            if !openTerminal(at: directory) {
+                chooseFolder()
+            }
+        case .noWindow:
+            // 访达里没有打开的窗口，无法判断“当前文件夹”，这时才退回手动选择
+            handledLaunch = true
+            chooseFolder()
+        case .denied:
+            handledLaunch = true
+            showAutomationGuide()
+        case .failed(let message):
+            handledLaunch = true
+            showError("无法读取访达当前目录", detail: message)
+            NSApp.terminate(nil)
+        }
+    }
+
+    /// 询问访达：取最前窗口正在显示的目录；
+    /// 若窗口停在「最近使用」「AirDrop」等没有真实路径的视图，再退回取选中的项目。
+    private func queryFinder() -> FinderResult {
+        let source = """
+        tell application "Finder"
+            if (count of Finder windows) is 0 then return "__QT_NO_WINDOW__"
+            set targetPath to ""
+            try
+                set frontTarget to (get target of window 1) as alias
+                set targetPath to POSIX path of frontTarget
+            on error
+                set targetPath to ""
+            end try
+            if targetPath is not "" then return targetPath
+            set sel to selection
+            if (count of sel) > 0 then
+                set selPath to ""
+                try
+                    set chosen to (get item 1 of sel) as alias
+                    set selPath to POSIX path of chosen
+                on error
+                    set selPath to ""
+                end try
+                if selPath is not "" then return selPath
+            end if
+            return "__QT_NO_WINDOW__"
+        end tell
+        """
+
+        guard let script = NSAppleScript(source: source) else {
+            return .failed("无法创建 AppleScript。")
+        }
+
+        var errorInfo: NSDictionary?
+        let result = script.executeAndReturnError(&errorInfo)
+
+        if let errorInfo = errorInfo {
+            let code = (errorInfo["NSAppleScriptErrorNumber"] as? Int) ?? 0
+            // -1743 / -1744：用户未允许「自动化」访问访达
+            if code == -1743 || code == -1744 {
+                return .denied
+            }
+            let message = (errorInfo["NSAppleScriptErrorMessage"] as? String) ?? "AppleScript 错误 \(code)"
+            return .failed(message)
+        }
+
+        guard let path = result.stringValue, !path.isEmpty, path != "__QT_NO_WINDOW__" else {
+            return .noWindow
+        }
+        return .directory(path)
+    }
+
+    /// 把任意 URL 归一化成目录：目录本身保持不变，文件则取它所在的目录。
+    private func directoryURL(for url: URL) -> URL {
+        let path = url.path
+        var isDirectory: ObjCBool = false
+        if FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue {
+            return URL(fileURLWithPath: path, isDirectory: true)
+        }
+        return url.deletingLastPathComponent()
+    }
+
+    // MARK: - 选择目录（兜底）
 
     @objc func chooseFolder() {
+        presentUI()
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -102,19 +199,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if prefersITerm() {
                 if runITerm(command: "cd -- \(shellQuote(path)) && " + cleanupAndPrintSnippet(shell: shell)) {
                     try? FileManager.default.removeItem(at: scriptURL)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { NSApp.terminate(nil) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NSApp.terminate(nil) }
                     return true
                 }
             }
             if openWithApplication("Terminal", file: scriptURL) {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { NSApp.terminate(nil) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NSApp.terminate(nil) }
                 return true
             }
         }
 
         // 兜底方案：让系统 Terminal 直接以该目录为工作目录新开窗口。
         if openWithApplication("Terminal", file: url) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { NSApp.terminate(nil) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NSApp.terminate(nil) }
             return true
         }
 
@@ -197,14 +294,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func showError(_ message: String, detail: String) {
+    // MARK: - 提示
+
+    /// 切换到前台再显示界面（应用默认是后台工具，不出现在 Dock）。
+    private func presentUI() {
+        if NSApp.activationPolicy() != .regular {
+            NSApp.setActivationPolicy(.regular)
+        }
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func showError(_ message: String, detail: String) {
+        presentUI()
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = message
         alert.informativeText = detail
         alert.addButton(withTitle: "好")
         alert.runModal()
+    }
+
+    private func showAutomationGuide() {
+        presentUI()
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = "需要允许 QuickTerm 读取访达"
+        alert.informativeText = "QuickTerm 需要知道访达当前所在的文件夹，才能在这里打开终端。请在「系统设置 → 隐私与安全性 → 自动化」中，找到 QuickTerm 并勾选「访达」，然后回到访达再点一次 QuickTerm 图标。"
+        alert.addButton(withTitle: "打开系统设置")
+        alert.addButton(withTitle: "取消")
+        let response = alert.runModal()
+        if response == .alertFirstButtonReturn,
+           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
+            NSWorkspace.shared.open(url)
+        }
+        NSApp.terminate(nil)
     }
 
     // MARK: - 转义工具

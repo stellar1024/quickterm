@@ -105,5 +105,6 @@ fi
 open -R "$APP_PATH" >/dev/null 2>&1 || true
 
 echo "✅ 已安装: $APP_PATH"
-echo "   可在「应用程序」或「启动台」中找到 $APP_NAME。"
-echo "   小技巧: 在「应用程序」里把 $APP_NAME 拖到 Finder 窗口顶部工具栏，可固定为一键入口。"
+echo "   下一步: 在刚打开的 Finder 窗口里，把 $APP_NAME 拖到 Finder 顶部工具栏。"
+echo "   之后在访达里切换文件夹，点一下工具栏上的 $APP_NAME，就会直接在这里打开终端。"
+echo "   首次点击请允许 QuickTerm 控制「访达」（系统设置 → 隐私与安全性 → 自动化）。"

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "版本号（如 1.0.1，发布时会自动加 v 前缀）"
+        description: "版本号（如 1.0.2，发布时会自动加 v 前缀）"
         required: false
-        default: "1.0.1"
+        default: "1.0.2"
       release:
         description: "是否创建 GitHub Release"
         type: boolean
@@ -33,7 +33,7 @@ jobs:
           else
             VERSION="${{ github.event.inputs.version }}"
           fi
-          if [[ -z "$VERSION" ]]; then VERSION="1.0.1"; fi
+          if [[ -z "$VERSION" ]]; then VERSION="1.0.2"; fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Version: $VERSION"
 

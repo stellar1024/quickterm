@@ -6,7 +6,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-VERSION="${1:-${VERSION:-1.0.1}}"
+VERSION="${1:-${VERSION:-1.0.2}}"
 MIN_MACOS="12.0"
 APP_NAME="QuickTerm"
 DIST_DIR="$ROOT_DIR/dist/macos"

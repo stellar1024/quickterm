@@ -9,17 +9,17 @@
     3. 使用 NSIS 生成安装包 exe（需要预先安装 NSIS）
 
 .PARAMETER Version
-    版本号，例如 1.0.1
+    版本号，例如 1.0.2
 
 .PARAMETER SkipInstaller
     只生成便携版，跳过 NSIS 安装包。
 
 .EXAMPLE
-    .\windows\build_windows.ps1 -Version 1.0.1
+    .\windows\build_windows.ps1 -Version 1.0.2
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "1.0.1",
+    [string]$Version = "1.0.2",
     [switch]$SkipInstaller
 )
 
